@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Ma Boutique</title>
+<style>
+  :root{
+    --navy:#13213D;
+    --navy-light:#1F3358;
+    --gold:#C9A24B;
+    --gold-light:#E0C27A;
+    --cream:#F5F1E8;
+    --white:#FFFFFF;
+    --good:#3E8E5A;
+    --bad:#C0392B;
+    --warn:#D98B2B;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; height:100%; background:var(--navy); font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif; overscroll-behavior:none; user-select:none;}
+  #app{max-width:520px; margin:0 auto; height:100vh; display:flex; flex-direction:column; background:var(--cream); position:relative; overflow:hidden;}
+
+  /* ---------- HEADER ---------- */
+  .topbar{background:var(--navy); padding:18px 16px 22px; display:flex; align-items:center; justify-content:space-between; border-bottom:4px solid var(--gold);}
+  .topbar .brand{display:flex; align-items:center; gap:10px;}
+  .brand-dot{width:14px; height:14px; border-radius:50%; background:var(--gold);}
+  .brand-title{color:var(--white); font-size:20px; font-weight:800; letter-spacing:.3px;}
+  .icon-btn{width:52px; height:52px; border-radius:16px; border:none; background:var(--navy-light); display:flex; align-items:center; justify-content:center; cursor:pointer;}
+  .icon-btn:active{transform:scale(.92);}
+  .icon-btn svg{width:26px; height:26px;}
+
+  /* ---------- MAIN SCROLL ---------- */
+  #main{flex:1; overflow-y:auto; padding:16px; padding-bottom:100px;}
+
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .card{background:var(--white); border-radius:20px; overflow:hidden; box-shadow:0 4px 14px rgba(19,33,61,.12); position:relative; border:3px solid transparent;}
+  .card.low{border-color:var(--bad);}
+  .card.mid{border-color:var(--warn);}
+  .card-photo{width:100%; aspect-ratio:1/1; object-fit:cover; display:block; background:#e6e1d3;}
+  .card-photo.placeholder{display:flex; align-items:center; justify-content:center;}
+  .qty-badge{position:absolute; top:8px; left:8px; background:var(--navy); color:var(--white); font-size:22px; font-weight:800; padding:4px 12px; border-radius:14px; min-width:36px; text-align:center; border:3px solid var(--white);}
+  .qty-badge.low{background:var(--bad);}
+  .qty-badge.mid{background:var(--warn);}
+  .qty-badge.ok{background:var(--good);}
+  .price-tag{padding:8px 10px; text-align:center; font-size:17px; font-weight:800; color:var(--navy); background:var(--gold-light);}
+
+  .empty-state{text-align:center; padding:60px 20px; color:var(--navy);}
+  .empty-state svg{width:80px; height:80px; opacity:.5; margin-bottom:14px;}
+  .empty-state p{font-size:16px; font-weight:700; margin:0;}
+
+  /* ---------- FAB ---------- */
+  .fab{position:absolute; right:20px; bottom:96px; width:64px; height:64px; border-radius:50%; background:var(--gold); border:none; box-shadow:0 6px 18px rgba(0,0,0,.3); display:flex; align-items:center; justify-content:center; cursor:pointer; z-index:20;}
+  .fab:active{transform:scale(.9);}
+  .fab svg{width:32px; height:32px;}
+
+  /* ---------- BOTTOM NAV ---------- */
+  .bottomnav{display:flex; background:var(--navy); border-top:4px solid var(--gold); padding:10px 6px calc(10px + env(safe-area-inset-bottom));}
+  .navbtn{flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; background:none; border:none; padding:8px 0; cursor:pointer; color:var(--gold-light); position:relative;}
+  .navbtn.active{color:var(--gold);}
+  .navbtn svg{width:28px; height:28px;}
+  .navbtn .dot{position:absolute; top:2px; right:calc(50% - 22px); width:12px; height:12px; border-radius:50%; background:var(--bad); border:2px solid var(--navy);}
+
+  /* ---------- MODAL / OVERLAY ---------- */
+  .overlay{position:absolute; inset:0; background:var(--cream); z-index:50; display:flex; flex-direction:column; transform:translateX(100%); transition:transform .28s ease;}
+  .overlay.show{transform:translateX(0);}
+  .ov-header{background:var(--navy); padding:16px; display:flex; align-items:center; gap:12px; border-bottom:4px solid var(--gold);}
+  .ov-body{flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; align-items:center; gap:18px;}
+
+  .big-photo{width:200px; height:200px; border-radius:24px; object-fit:cover; box-shadow:0 6px 18px rgba(0,0,0,.2); background:#e6e1d3;}
+  .qty-display{font-size:64px; font-weight:900; color:var(--navy);}
+  .qty-display.low{color:var(--bad);}
+  .qty-display.mid{color:var(--warn);}
+  .qty-display.ok{color:var(--good);}
+
+  .stepper{display:flex; align-items:center; gap:22px;}
+  .round-btn{width:78px; height:78px; border-radius:50%; border:none; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,.25); cursor:pointer;}
+  .round-btn:active{transform:scale(.9);}
+  .round-btn.minus{background:var(--gold);}
+  .round-btn.plus{background:var(--navy);}
+  .round-btn svg{width:36px; height:36px;}
+
+  .mic-btn{width:90px; height:90px; border-radius:50%; background:var(--good); border:none; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(0,0,0,.25); cursor:pointer;}
+  .mic-btn.listening{background:var(--bad); animation:pulse 1s infinite;}
+  .mic-btn svg{width:42px; height:42px;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(192,57,43,.5);} 70%{box-shadow:0 0 0 22px rgba(192,57,43,0);} 100%{box-shadow:0 0 0 0 rgba(192,57,43,0);}}
+
+  .price-pill{background:var(--gold-light); color:var(--navy); font-size:20px; font-weight:800; padding:8px 20px; border-radius:16px;}
+  .step-label{display:flex; align-items:center; gap:8px; background:var(--gold-light); padding:8px 16px; border-radius:14px; color:var(--navy); font-weight:800; font-size:14px; letter-spacing:.3px;}
+  .step-label svg{width:22px; height:22px; flex-shrink:0;}
+  .saving-overlay{position:absolute; inset:0; background:rgba(19,33,61,.55); z-index:200; display:flex; align-items:center; justify-content:center;}
+  .saving-box{background:var(--white); padding:24px 30px; border-radius:20px; font-weight:800; color:var(--navy); font-size:16px;}
+
+  /* keypad */
+  .keypad-display{font-size:48px; font-weight:900; color:var(--navy); background:var(--white); border-radius:18px; padding:14px 30px; min-width:200px; text-align:center; box-shadow:inset 0 0 0 3px var(--gold);}
+  .keypad{display:grid; grid-template-columns:repeat(3,72px); gap:12px; justify-content:center;}
+  .kkey{height:66px; border-radius:16px; border:none; background:var(--white); font-size:26px; font-weight:800; color:var(--navy); box-shadow:0 3px 8px rgba(0,0,0,.15); cursor:pointer;}
+  .kkey:active{transform:scale(.92);}
+  .kkey.clear{background:var(--bad); color:var(--white);}
+  .kkey.ok{background:var(--good); color:var(--white);}
+
+  .action-row{display:flex; gap:14px; width:100%; padding:0 10px;}
+  .action-row button{flex:1; padding:16px; border-radius:18px; border:none; font-size:17px; font-weight:800; box-shadow:0 4px 10px rgba(0,0,0,.15); cursor:pointer;}
+  .btn-primary{background:var(--navy); color:var(--white);}
+  .btn-camera{background:var(--gold); color:var(--navy);}
+  .btn-danger{background:var(--bad); color:var(--white);}
+
+  .camera-preview{width:220px; height:220px; border-radius:24px; background:var(--white); box-shadow:0 6px 18px rgba(0,0,0,.2); display:flex; align-items:center; justify-content:center; overflow:hidden; border:3px dashed var(--gold);}
+  .camera-preview img{width:100%; height:100%; object-fit:cover;}
+  .camera-preview svg{width:70px; height:70px; opacity:.35;}
+
+  .recap-row{display:flex; align-items:center; gap:14px; width:100%; background:var(--white); border-radius:18px; padding:12px; box-shadow:0 3px 10px rgba(0,0,0,.1);}
+  .recap-row img{width:60px; height:60px; border-radius:12px; object-fit:cover; background:#e6e1d3;}
+  .recap-mid{flex:1; display:flex; flex-direction:column; gap:2px;}
+  .recap-num{font-size:15px; color:var(--navy); opacity:.55;}
+  .recap-badge{font-size:22px; font-weight:900;}
+  .recap-badge.good{color:var(--good);}
+  .recap-badge.bad{color:var(--bad);}
+
+  .toast{position:absolute; left:50%; bottom:110px; transform:translateX(-50%); background:var(--navy); color:var(--white); padding:12px 22px; border-radius:16px; font-size:15px; font-weight:700; z-index:80; box-shadow:0 6px 16px rgba(0,0,0,.3); opacity:0; transition:opacity .25s; pointer-events:none; text-align:center; max-width:80%;}
+  .toast.show{opacity:1;}
+
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HEADER -->
+  <div class="topbar">
+    <div class="brand"><div class="brand-dot"></div><div class="brand-title">Ma Boutique</div></div>
+    <button class="icon-btn" id="btnSound" title="Son">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#C9A24B" stroke-width="2"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M16 8a5 5 0 0 1 0 8"/></svg>
+    </button>
+  </div>
+
+  <!-- MAIN: HOME -->
+  <div id="main">
+    <div id="grid" class="grid"></div>
+    <div id="emptyState" class="empty-state hidden">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#13213D" stroke-width="1.6"><path d="M3 9l1-5h16l1 5"/><path d="M3 9h18v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9Z"/><path d="M9 13h6"/></svg>
+      <p>Appuie sur le bouton doré pour ajouter ton premier produit</p>
+    </div>
+  </div>
+
+  <!-- FAB -->
+  <button class="fab" id="fabAdd">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#13213D" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottomnav">
+    <button class="navbtn active" id="navHome">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+    </button>
+    <button class="navbtn" id="navCount">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l2 2 4-4"/><rect x="3" y="4" width="18" height="17" rx="2"/></svg>
+      <span class="dot hidden" id="alertDot"></span>
+    </button>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <!-- OVERLAY: ADD PRODUCT -->
+  <div class="overlay" id="ovAdd">
+    <div class="ov-header">
+      <button class="icon-btn" id="closeAdd"><svg viewBox="0 0 24 24" fill="none" stroke="#C9A24B" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="ov-body">
+      <div id="stepPhoto">
+        <div class="camera-preview" id="camPreview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#13213D" stroke-width="1.5"><path d="M4 8h3l2-3h6l2 3h3v11H4V8Z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        </div>
+        <input type="file" accept="image/*" capture="environment" id="fileInput" class="hidden">
+        <div class="action-row" style="margin-top:18px;">
+          <button class="btn-camera" id="btnTakePhoto">Prendre la photo</button>
+        </div>
+      </div>
+
+      <div id="stepPrice" class="hidden" style="width:100%; display:flex; flex-direction:column; align-items:center; gap:14px;">
+        <img id="pricePhotoPreview" class="big-photo" style="width:110px;height:110px;">
+        <div class="step-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#13213D" stroke-width="1.8"><circle cx="8" cy="12" r="5"/><circle cx="15" cy="9" r="5"/></svg>
+          <span>PRIX (en Francs)</span>
+        </div>
+        <div class="keypad-display" id="priceDisplay">0</div>
+        <div class="keypad" id="priceKeypad"></div>
+      </div>
+
+      <div id="stepQty" class="hidden" style="width:100%; display:flex; flex-direction:column; align-items:center; gap:14px;">
+        <img id="qtyPhotoPreview" class="big-photo" style="width:110px;height:110px;">
+        <div class="step-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#13213D" stroke-width="1.8"><rect x="3" y="8" width="7" height="7"/><rect x="14" y="8" width="7" height="7"/><rect x="8.5" y="1" width="7" height="7"/></svg>
+          <span>QUANTITÉ en stock</span>
+        </div>
+        <div class="keypad-display" id="qtyDisplay">0</div>
+        <div class="keypad" id="qtyKeypad"></div>
+      </div>
+
+      <div id="stepName" class="hidden" style="width:100%; display:flex; flex-direction:column; align-items:center; gap:14px;">
+        <img id="namePhotoPreview" class="big-photo" style="width:110px;height:110px;">
+        <div class="step-label"><span>Nom du produit (optionnel — pour toi)</span></div>
+        <input type="text" id="nameInput" placeholder="ex: Riz 25kg" style="width:100%; max-width:280px; padding:14px 16px; border-radius:14px; border:2px solid var(--gold); font-size:18px; text-align:center; background:var(--white);">
+        <div class="action-row">
+          <button class="btn-primary" id="btnSaveProduct">Enregistrer le produit</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OVERLAY: PRODUCT DETAIL -->
+  <div class="overlay" id="ovDetail">
+    <div class="ov-header">
+      <button class="icon-btn" id="closeDetail"><svg viewBox="0 0 24 24" fill="none" stroke="#C9A24B" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <button class="icon-btn" id="btnDeleteProduct" style="margin-left:auto;"><svg viewBox="0 0 24 24" fill="none" stroke="#C0392B" stroke-width="2"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13"/><path d="M9 7V4h6v3"/></svg></button>
+    </div>
+    <div class="ov-body">
+      <img id="detailPhoto" class="big-photo">
+      <div class="price-pill" id="detailPrice" style="cursor:pointer;"></div>
+      <button class="icon-btn" id="btnEditPrice" style="width:40px;height:40px;border-radius:12px;"><svg viewBox="0 0 24 24" fill="none" stroke="#C9A24B" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div class="qty-display" id="detailQty">0</div>
+        <button class="icon-btn" id="btnEditQty" style="width:40px;height:40px;border-radius:12px;"><svg viewBox="0 0 24 24" fill="none" stroke="#C9A24B" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+      </div>
+      <div class="stepper">
+        <button class="round-btn minus" id="btnSell"><svg viewBox="0 0 24 24" fill="none" stroke="#13213D" stroke-width="3" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+        <button class="mic-btn" id="btnMic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 11a7 7 0 0 1-14 0"/><path d="M12 18v3"/></svg></button>
+        <button class="round-btn plus" id="btnRestock"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OVERLAY: COMPTAGE / RECONCILIATION -->
+  <div class="overlay" id="ovCount">
+    <div class="ov-header">
+      <button class="icon-btn" id="closeCount"><svg viewBox="0 0 24 24" fill="none" stroke="#C9A24B" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="ov-body" id="countBody" style="align-items:stretch;">
+    </div>
+  </div>
+
+  <!-- OVERLAY: COUNT ENTRY (per product) -->
+  <div class="overlay" id="ovCountEntry">
+    <div class="ov-header">
+      <button class="icon-btn" id="closeCountEntry"><svg viewBox="0 0 24 24" fill="none" stroke="#C9A24B" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="ov-body">
+      <img id="ceDetailPhoto" class="big-photo" style="width:150px;height:150px;">
+      <div class="keypad-display" id="ceDisplay">0</div>
+      <div class="keypad" id="ceKeypad"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  let products = [];
+  let currentProductId = null;
+  let newProduct = {};
+  let synthEnabled = true;
+
+  // ---------- STORAGE (avec secours localStorage si window.storage indisponible) ----------
+  const hasArtifactStorage = (typeof window.storage !== 'undefined' && window.storage !== null);
+
+  async function storageGetValue(key){
+    if(hasArtifactStorage){
+      try{
+        const r = await window.storage.get(key, false);
+        return r ? r.value : null;
+      }catch(e){ return null; }
+    } else {
+      try{ return localStorage.getItem(key); }catch(e){ return null; }
+    }
+  }
+  async function storageSetValue(key, value){
+    if(hasArtifactStorage){
+      try{
+        const r = await window.storage.set(key, value, false);
+        return !!r;
+      }catch(e){ return false; }
+    } else {
+      try{ localStorage.setItem(key, value); return true; }catch(e){ return false; }
+    }
+  }
+
+  async function loadProducts(){
+    const val = await storageGetValue('products');
+    try{ products = val ? JSON.parse(val) : []; }catch(e){ products = []; }
+    render();
+  }
+  async function saveProducts(){
+    return await storageSetValue('products', JSON.stringify(products));
+  }
+
+  // ---------- BROUILLON (survit à un rechargement pendant l'ajout) ----------
+  async function saveDraft(){
+    try{ await storageSetValue('draft', JSON.stringify(newProduct)); }catch(e){}
+  }
+  async function clearDraft(){
+    try{ await storageSetValue('draft', ''); }catch(e){}
+  }
+  async function restoreDraftIfAny(){
+    try{
+      const val = await storageGetValue('draft');
+      if(!val) return;
+      const draft = JSON.parse(val);
+      if(!draft || !draft.photo) return;
+      newProduct = draft;
+      show('ovAdd');
+      $('stepPhoto').classList.add('hidden');
+      if(newProduct.qty !== undefined){
+        $('qtyPhotoPreview').src = newProduct.photo;
+        $('namePhotoPreview').src = newProduct.photo;
+        toast('Reprise après coupure : finalise ce produit');
+        goToNameStep();
+      } else if(newProduct.price !== undefined){
+        $('qtyPhotoPreview').src = newProduct.photo;
+        toast('Reprise après coupure : indique la quantité');
+        $('stepPrice').classList.add('hidden');
+        $('stepQty').classList.remove('hidden');
+        speak('Reprise, indique la quantité en stock');
+        const state = {val:'0'};
+        $('qtyDisplay').textContent = '0';
+        buildKeypad($('qtyKeypad'), $('qtyDisplay'), state, (val)=>{
+          newProduct.qty = val;
+          saveDraft();
+          goToNameStep();
+        });
+      } else {
+        $('pricePhotoPreview').src = newProduct.photo;
+        toast('Reprise après coupure : indique le prix');
+        goToPriceStep();
+      }
+    }catch(e){}
+  }
+  function speak(text){
+    if(!synthEnabled) return;
+    try{
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'fr-FR';
+      u.rate = 0.95;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    }catch(e){}
+  }
+  $('btnSound').onclick = () => {
+    synthEnabled = !synthEnabled;
+    $('btnSound').style.opacity = synthEnabled ? '1':'0.4';
+    if(synthEnabled) speak('Son activé');
+  };
+
+  function toast(msg){
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(()=>t.classList.remove('show'), 2200);
+  }
+
+  function levelOf(qty){
+    if(qty <= 2) return 'low';
+    if(qty <= 5) return 'mid';
+    return 'ok';
+  }
+
+  // ---------- RENDER HOME ----------
+  function render(){
+    const grid = $('grid');
+    grid.innerHTML = '';
+    if(products.length === 0){
+      $('emptyState').classList.remove('hidden');
+    } else {
+      $('emptyState').classList.add('hidden');
+    }
+    products.forEach(p=>{
+      const lvl = levelOf(p.qty);
+      const card = document.createElement('div');
+      card.className = 'card ' + (lvl!=='ok' ? lvl : '');
+      card.innerHTML = `
+        <img class="card-photo" src="${p.photo}">
+        <div class="qty-badge ${lvl}">${p.qty}</div>
+        <div class="price-tag">${p.price} F</div>
+      `;
+      card.onclick = () => openDetail(p.id);
+      grid.appendChild(card);
+    });
+  }
+
+  // ---------- OVERLAY HELPERS ----------
+  function show(id){ $(id).classList.add('show'); }
+  function hide(id){ $(id).classList.remove('show'); }
+
+  // ---------- ADD PRODUCT FLOW ----------
+  function resetAddFlow(){
+    newProduct = {};
+    $('stepPhoto').classList.remove('hidden');
+    $('stepPrice').classList.add('hidden');
+    $('stepQty').classList.add('hidden');
+    $('stepName').classList.add('hidden');
+    $('camPreview').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#13213D" stroke-width="1.5"><path d="M4 8h3l2-3h6l2 3h3v11H4V8Z"/><circle cx="12" cy="13" r="3.5"/></svg>`;
+  }
+
+  $('fabAdd').onclick = () => { resetAddFlow(); show('ovAdd'); };
+  $('closeAdd').onclick = () => { hide('ovAdd'); clearDraft(); };
+
+  $('btnTakePhoto').onclick = () => $('fileInput').click();
+
+  // Lit le tag EXIF d'orientation d'un JPEG pour corriger la rotation (photos prises en portrait)
+  function readExifOrientation(arrayBuffer, cb){
+    try{
+      const view = new DataView(arrayBuffer);
+      if(view.getUint16(0,false) !== 0xFFD8){ cb(1); return; }
+      let offset = 2, length = view.byteLength;
+      while(offset < length){
+        const marker = view.getUint16(offset, false); offset += 2;
+        if(marker === 0xFFE1){
+          if(view.getUint32(offset+2, false) !== 0x45786966){ cb(1); return; }
+          const little = view.getUint16(offset+8, false) === 0x4949;
+          const tags = view.getUint16(offset+8+2, little);
+          let dirOffset = offset+8+2+2;
+          for(let i=0;i<tags;i++){
+            const entryOffset = dirOffset + i*12;
+            if(view.getUint16(entryOffset, little) === 0x0112){
+              cb(view.getUint16(entryOffset+8, little));
+              return;
+            }
+          }
+        } else if((marker & 0xFF00) !== 0xFF00){ break; }
+        else { offset += view.getUint16(offset, false); }
+      }
+    }catch(e){}
+    cb(1);
+  }
+
+  $('fileInput').onchange = (e) => {
+    const file = e.target.files[0];
+    if(!file) return;
+    $('btnTakePhoto').disabled = true;
+    const arrayReader = new FileReader();
+    arrayReader.onload = (evBuf) => {
+      readExifOrientation(evBuf.target.result, (orientation) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const size = 400;
+            const canvas = document.createElement('canvas');
+            canvas.width = size; canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            // Applique la rotation/miroir selon le tag EXIF
+            ctx.save();
+            switch(orientation){
+              case 3: ctx.translate(size,size); ctx.rotate(Math.PI); break;
+              case 6: ctx.translate(size,0); ctx.rotate(Math.PI/2); break;
+              case 8: ctx.translate(0,size); ctx.rotate(-Math.PI/2); break;
+            }
+            const swapped = (orientation===6 || orientation===8);
+            const targetW = swapped ? size : size, targetH = size;
+            const scale = Math.max(size/img.width, size/img.height);
+            const w = img.width*scale, h = img.height*scale;
+            ctx.drawImage(img, (size-w)/2, (size-h)/2, w, h);
+            ctx.restore();
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+            newProduct.photo = dataUrl;
+            $('pricePhotoPreview').src = dataUrl;
+            $('qtyPhotoPreview').src = dataUrl;
+            $('namePhotoPreview').src = dataUrl;
+            $('btnTakePhoto').disabled = false;
+            saveDraft();
+            goToPriceStep();
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    };
+    arrayReader.readAsArrayBuffer(file);
+  };
+
+  function buildKeypad(container, displayEl, state, onDone){
+    container.innerHTML = '';
+    const keys = ['1','2','3','4','5','6','7','8','9','⌫','0','OK'];
+    keys.forEach(k=>{
+      const btn = document.createElement('button');
+      btn.className = 'kkey' + (k==='⌫'?' clear':'') + (k==='OK'?' ok':'');
+      btn.textContent = k;
+      btn.onclick = () => {
+        if(k==='⌫'){
+          state.val = state.val.length > 1 ? state.val.slice(0,-1) : '0';
+        }
+        else if(k==='OK'){ onDone(parseInt(state.val||'0',10)); return; }
+        else {
+          state.val = (state.val==='0' ? '' : state.val) + k;
+          if(state.val.length > 6) state.val = state.val.slice(0,6);
+        }
+        displayEl.textContent = state.val || '0';
+      };
+      container.appendChild(btn);
+    });
+  }
+
+  function goToPriceStep(){
+    $('stepPhoto').classList.add('hidden');
+    $('stepPrice').classList.remove('hidden');
+    speak('Maintenant, indique le prix en francs');
+    const state = {val:'0'};
+    $('priceDisplay').textContent = '0';
+    buildKeypad($('priceKeypad'), $('priceDisplay'), state, (val)=>{
+      newProduct.price = val;
+      saveDraft();
+      goToQtyStep();
+    });
+  }
+
+  function goToQtyStep(){
+    $('stepPrice').classList.add('hidden');
+    $('stepQty').classList.remove('hidden');
+    speak('Maintenant, indique la quantité en stock');
+    const state = {val:'0'};
+    $('qtyDisplay').textContent = '0';
+    buildKeypad($('qtyKeypad'), $('qtyDisplay'), state, (val)=>{
+      newProduct.qty = val;
+      saveDraft();
+      goToNameStep();
+    });
+  }
+
+  function goToNameStep(){
+    $('stepQty').classList.add('hidden');
+    $('stepName').classList.remove('hidden');
+    $('nameInput').value = '';
+  }
+
+  $('btnSaveProduct').onclick = async () => {
+    newProduct.name = $('nameInput').value.trim();
+    newProduct.id = 'p_' + Date.now();
+    $('btnSaveProduct').disabled = true;
+    $('btnSaveProduct').textContent = 'Enregistrement...';
+    products.push(newProduct);
+    render(); // affichage immédiat, optimiste
+
+    let ok = false;
+    try{
+      ok = await storageSetValue('products', JSON.stringify(products));
+    }catch(e){ ok = false; }
+
+    $('btnSaveProduct').disabled = false;
+    $('btnSaveProduct').textContent = 'Enregistrer le produit';
+
+    if(ok){
+      hide('ovAdd');
+      clearDraft();
+      speak('Produit ajouté avec ' + newProduct.qty + ' en stock');
+      toast('Produit enregistré ✓');
+    } else {
+      // échec réel de sauvegarde : on retire le produit optimiste et on prévient
+      products = products.filter(p => p.id !== newProduct.id);
+      render();
+      toast('Échec de l\'enregistrement, réessaie');
+      speak('Attention, l\'enregistrement a échoué, réessaie');
+    }
+  };
+
+  // ---------- PRODUCT DETAIL ----------
+  function openDetail(id){
+    currentProductId = id;
+    const p = products.find(x=>x.id===id);
+    if(!p) return;
+    $('detailPhoto').src = p.photo;
+    $('detailPrice').textContent = p.price + ' F';
+    updateDetailQty(p);
+    show('ovDetail');
+  }
+  function updateDetailQty(p){
+    const lvl = levelOf(p.qty);
+    const el = $('detailQty');
+    el.textContent = p.qty;
+    el.className = 'qty-display ' + lvl;
+  }
+  $('closeDetail').onclick = () => hide('ovDetail');
+
+  // Modal générique de saisie numérique (réutilisé pour comptage ET modification prix/qté)
+  function openNumberEditor(initialValue, onSave){
+    const state = {val: String(initialValue)};
+    $('ceDisplay').textContent = state.val;
+    buildKeypad($('ceKeypad'), $('ceDisplay'), state, (val)=>{
+      hide('ovCountEntry');
+      onSave(val);
+    });
+    show('ovCountEntry');
+  }
+
+  $('btnEditPrice').onclick = () => {
+    const p = products.find(x=>x.id===currentProductId);
+    if(!p) return;
+    openNumberEditor(p.price, async (val) => {
+      p.price = val;
+      $('detailPrice').textContent = p.price + ' F';
+      render();
+      const ok = await saveProducts();
+      if(ok){ toast('Prix mis à jour'); speak('Prix mis à jour, ' + val + ' Francs'); }
+      else { toast('Échec de la sauvegarde'); }
+    });
+  };
+
+  $('btnEditQty').onclick = () => {
+    const p = products.find(x=>x.id===currentProductId);
+    if(!p) return;
+    openNumberEditor(p.qty, async (val) => {
+      p.qty = val;
+      updateDetailQty(p);
+      render();
+      const ok = await saveProducts();
+      if(ok){ toast('Stock mis à jour'); speak('Stock corrigé à ' + val); }
+      else { toast('Échec de la sauvegarde'); }
+    });
+  };
+
+  function changeQty(delta){
+    const p = products.find(x=>x.id===currentProductId);
+    if(!p) return;
+    p.qty = Math.max(0, p.qty + delta);
+    updateDetailQty(p);
+    saveProducts();
+    render();
+    if(delta < 0){
+      speak('Vendu. Il reste ' + p.qty);
+      if(p.qty <= 2) speak('Attention, stock bas');
+    } else {
+      speak('Stock ajouté. Il reste ' + p.qty);
+    }
+  }
+  $('btnSell').onclick = () => changeQty(-1);
+  $('btnRestock').onclick = () => changeQty(1);
+
+  $('btnDeleteProduct').onclick = () => {
+    products = products.filter(x=>x.id!==currentProductId);
+    saveProducts();
+    render();
+    hide('ovDetail');
+    toast('Produit supprimé');
+  };
+
+  // ---------- VOICE RECOGNITION (sales by voice) ----------
+  const frenchNumbers = {
+    'zero':0,'zéro':0,'un':1,'une':1,'deux':2,'trois':3,'quatre':4,'cinq':5,
+    'six':6,'sept':7,'huit':8,'neuf':9,'dix':10,'onze':11,'douze':12,
+    'treize':13,'quatorze':14,'quinze':15,'seize':16,'vingt':20,'trente':30
+  };
+  function parseSpokenNumber(text){
+    text = text.toLowerCase().trim();
+    const digitMatch = text.match(/\d+/);
+    if(digitMatch) return parseInt(digitMatch[0],10);
+    const words = text.split(/\s+/);
+    for(const w of words){
+      if(frenchNumbers[w] !== undefined) return frenchNumbers[w];
+    }
+    return null;
+  }
+
+  let recognition = null;
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(SpeechRec){
+    recognition = new SpeechRec();
+    recognition.lang = 'fr-FR';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 3;
+  } else {
+    $('btnMic').classList.add('hidden');
+  }
+
+  $('btnMic').onclick = () => {
+    if(!recognition) return;
+    const btn = $('btnMic');
+    btn.classList.add('listening');
+    speak('Je t\'écoute');
+    try{
+      recognition.start();
+    }catch(e){ btn.classList.remove('listening'); return; }
+
+    recognition.onresult = (event) => {
+      btn.classList.remove('listening');
+      const said = event.results[0][0].transcript;
+      const n = parseSpokenNumber(said);
+      if(n === null){
+        toast('Je n\'ai pas compris : "' + said + '"');
+        speak('Je n\'ai pas compris, réessaie');
+        return;
+      }
+      const p = products.find(x=>x.id===currentProductId);
+      if(!p) return;
+      p.qty = Math.max(0, p.qty - n);
+      updateDetailQty(p);
+      saveProducts();
+      render();
+      toast('Vendu : ' + n);
+      speak('Vendu ' + n + '. Il reste ' + p.qty);
+      if(p.qty <= 2) speak('Attention, stock bas');
+    };
+    recognition.onerror = (event) => {
+      btn.classList.remove('listening');
+      let msg = 'Le micro n\'a pas fonctionné, réessaie';
+      if(event.error === 'not-allowed' || event.error === 'permission-denied'){
+        msg = 'Le micro n\'est pas autorisé. Vérifie les permissions du navigateur';
+      } else if(event.error === 'no-speech'){
+        msg = 'Je n\'ai rien entendu, réessaie plus près du micro';
+      } else if(event.error === 'network'){
+        msg = 'Le micro a besoin d\'internet pour fonctionner';
+      }
+      toast(msg);
+      speak(msg);
+    };
+    recognition.onend = () => { btn.classList.remove('listening'); };
+  };
+
+  // ---------- COMPTAGE / RECONCILIATION ----------
+  let expectedSnapshot = {}; // frozen qty at start of counting session
+  let countedValues = {};
+  let countQueue = [];
+  let countIndex = 0;
+
+  $('navHome').onclick = () => { hide('ovCount'); switchNav('home'); };
+  $('navCount').onclick = () => { startCountSession(); switchNav('count'); };
+  function switchNav(which){
+    $('navHome').classList.toggle('active', which==='home');
+    $('navCount').classList.toggle('active', which==='count');
+  }
+
+  function startCountSession(){
+    if(products.length === 0){ toast('Ajoute d\'abord des produits'); return; }
+    expectedSnapshot = {};
+    countedValues = {};
+    products.forEach(p => expectedSnapshot[p.id] = p.qty);
+    countQueue = products.map(p=>p.id);
+    renderCountList();
+    show('ovCount');
+    speak('Compte chaque produit et entre ce que tu vois');
+  }
+
+  function renderCountList(){
+    const body = $('countBody');
+    body.innerHTML = '<div style="font-weight:800;color:#13213D;font-size:16px;text-align:center;">Compte tes produits un par un</div>';
+    products.forEach(p=>{
+      const done = countedValues[p.id] !== undefined;
+      const row = document.createElement('div');
+      row.className = 'recap-row';
+      let badgeHtml = '';
+      if(done){
+        const diff = countedValues[p.id] - expectedSnapshot[p.id];
+        const ok = diff === 0;
+        badgeHtml = `<div class="recap-badge ${ok?'good':'bad'}">${countedValues[p.id]} ${ok ? '✓' : (diff>0?'(+'+diff+')':'('+diff+')')}</div>`;
+      } else {
+        badgeHtml = `<div class="recap-badge" style="color:#999;">à compter</div>`;
+      }
+      row.innerHTML = `
+        <img src="${p.photo}">
+        <div class="recap-mid">
+          <div class="recap-num">attendu : ${expectedSnapshot[p.id]}</div>
+          ${badgeHtml}
+        </div>
+      `;
+      row.onclick = () => openCountEntry(p.id);
+      body.appendChild(row);
+    });
+
+    const totalDiff = products.reduce((acc,p)=>{
+      if(countedValues[p.id]===undefined) return acc;
+      return acc + (countedValues[p.id]-expectedSnapshot[p.id]);
+    },0);
+    const allDone = products.every(p=>countedValues[p.id]!==undefined);
+    if(allDone){
+      const summary = document.createElement('div');
+      summary.style.marginTop='10px';
+      summary.style.padding='16px';
+      summary.style.borderRadius='18px';
+      summary.style.textAlign='center';
+      summary.style.fontWeight='900';
+      summary.style.fontSize='18px';
+      if(totalDiff === 0){
+        summary.style.background = '#3E8E5A';
+        summary.style.color = '#fff';
+        summary.textContent = 'Tout est bon ✓';
+        speak('Bravo, tout correspond');
+      } else {
+        summary.style.background = '#C0392B';
+        summary.style.color = '#fff';
+        summary.textContent = totalDiff < 0 ? ('Attention, il manque ' + Math.abs(totalDiff)) : ('Il y a ' + totalDiff + ' en trop');
+        speak(totalDiff<0 ? ('Attention, il manque '+Math.abs(totalDiff)+' articles') : ('Il y a '+totalDiff+' articles en trop'));
+      }
+      body.appendChild(summary);
+    }
+  }
+
+  function openCountEntry(id){
+    currentProductId = id;
+    const p = products.find(x=>x.id===id);
+    $('ceDetailPhoto').src = p.photo;
+    const state = {val: countedValues[id] !== undefined ? String(countedValues[id]) : '0'};
+    $('ceDisplay').textContent = state.val;
+    buildKeypad($('ceKeypad'), $('ceDisplay'), state, (val)=>{
+      countedValues[id] = val;
+      hide('ovCountEntry');
+      renderCountList();
+    });
+    show('ovCountEntry');
+  }
+  $('closeCountEntry').onclick = () => hide('ovCountEntry');
+  $('closeCount').onclick = () => { hide('ovCount'); switchNav('home'); };
+
+  loadProducts().then(restoreDraftIfAny);
+})();
+</script>
+</body>
+</html>
